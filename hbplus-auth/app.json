@@ -8,9 +8,11 @@
     "scheme": "hbplusauth",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "com.hbplus.auth",
       "icon": "./assets/hbplus.icon"
     },
     "android": {
+      "package": "com.hbplus.auth",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

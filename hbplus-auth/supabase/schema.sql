@@ -6,8 +6,7 @@ create table public.allowed_domains (
   domain text primary key check (domain = lower(domain))
 );
 alter table public.allowed_domains enable row level security; -- no policies = no client access
--- insert into public.allowed_domains (domain) values ('hbplus.fit');
-insert into public.allowed_domains (domain) values ('gmail.com');
+insert into public.allowed_domains (domain) values ('hbplus.fit');
 
 -- ===== Profiles =====
 create table public.profiles (

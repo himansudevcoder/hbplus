@@ -15,13 +15,13 @@ export async function signInWithGoogle(): Promise<void> {
     ? window.location.origin
     : Linking.createURL("auth/callback");
 
-  if (!isWeb) {
-    await new Promise<void>((resolve) =>
-      Alert.alert("Redirect URL", redirectTo, [
-        { text: "OK", onPress: () => resolve() },
-      ]),
-    );
-  }
+  // if (!isWeb) {
+  //   await new Promise<void>((resolve) =>
+  //     Alert.alert("Redirect URL", redirectTo, [
+  //       { text: "OK", onPress: () => resolve() },
+  //     ]),
+  //   );
+  // }
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

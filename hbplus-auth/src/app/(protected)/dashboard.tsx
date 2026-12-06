@@ -10,7 +10,7 @@ import {
   LogOut,
   UserRound,
   X,
-  HeartPulse,
+  Flower2,
 } from "lucide-react-native";
 
 import {
@@ -60,6 +60,9 @@ export default function Dashboard() {
           <View style={styles.header}>
             <View>
               <Text style={styles.brand}>HB+</Text>
+              <Text style={styles.brandCaption}>
+                Wellness That Understands Your Lifestyle.
+              </Text>
               <Text style={[styles.heading, isMobile && styles.mobileHeading]}>
                 Dashboard
               </Text>
@@ -94,7 +97,7 @@ export default function Dashboard() {
               ]}
             >
               <View style={styles.iconBox}>
-                <HeartPulse
+                <Flower2
                   size={isMobile ? 32 : 42}
                   color={colors.primary}
                   strokeWidth={1.8}
@@ -234,7 +237,14 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 1,
   },
-
+  brandCaption: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: "500",
+    letterSpacing: 0.3,
+    marginTop: 2,
+    marginBottom: 5,
+  },
   heading: {
     fontSize: 34,
     fontWeight: "800",
@@ -352,7 +362,11 @@ const styles = StyleSheet.create({
   },
 
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: "rgba(15, 23, 42, 0.35)",
   },
 

@@ -1,123 +1,457 @@
 import { AdminUsers } from "@/components/AdminUsers";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAuth } from "@/context/AuthContext";
-import { ALLOWED_DOMAIN } from "@/lib/domain";
 import { colors, spacing } from "@/theme";
+
 import {
+  ChevronDown,
+  LogOut,
+  UserRound,
+  X,
+  HeartPulse,
+} from "lucide-react-native";
+
+import {
+  Modal,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-
-const fmt = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString() : "—";
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue} numberOfLines={1}>
-        {value}
-      </Text>
-    </View>
-  );
-}
+import { useState } from "react";
 
 export default function Dashboard() {
   const { session, profile, isAdmin, signOut } = useAuth();
   const { width } = useWindowDimensions();
-  const wide = width >= 720;
 
-  if (!session) return null; // guard handles the redirect
+  const [menuVisible, setMenuVisible] = useState(false);
+
+  const isMobile = width < 600;
+  const isWeb = Platform.OS === "web";
+
+  if (!session) return null;
+
   const email = session.user.email ?? "";
   const name = profile?.full_name ?? email;
+  const role = profile?.role ?? "user";
+
+  const handleLogout = async () => {
+    setMenuVisible(false);
+    await signOut();
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[styles.container, { paddingHorizontal: isMobile ? 16 : 32 }]}
+        >
+          {/* HEADER */}
           <View style={styles.header}>
             <View>
               <Text style={styles.brand}>HB+</Text>
-              <Text style={styles.h1}>Dashboard</Text>
+              <Text style={[styles.heading, isMobile && styles.mobileHeading]}>
+                Dashboard
+              </Text>
             </View>
-            <Button title="Logout" variant="dark" small onPress={signOut} />
+
+            {/* PROFILE AVATAR */}
+            <Pressable
+              onPress={() => setMenuVisible(true)}
+              style={styles.avatarButton}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile menu"
+            >
+              <Avatar uri={profile?.avatar_url} name={name} />
+              <ChevronDown size={17} color={colors.primary} />
+            </Pressable>
           </View>
 
-          <View style={[styles.grid, wide && { flexDirection: "row" }]}>
-            <Card style={{ flex: 1 }}>
-              <View style={styles.profileRow}>
-                <Avatar uri={profile?.avatar_url} name={name} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    Welcome, {name}
-                  </Text>
-                  <Text style={styles.email} numberOfLines={1}>
-                    {email}
-                  </Text>
-                  <Badge role={profile?.role ?? "user"} />
+          {/* WELCOME MESSAGE */}
+          <View style={styles.intro}>
+            <Text style={styles.introTitle}>Welcome back!</Text>
+            <Text style={styles.introSubtitle}>
+              You are successfully signed in.
+            </Text>
+          </View>
+
+          {/* PROFILE CARD */}
+          <Card style={styles.profileCard}>
+            <View
+              style={[
+                styles.profileContent,
+                isMobile && styles.mobileProfileContent,
+              ]}
+            >
+              <View style={styles.iconBox}>
+                <HeartPulse
+                  size={isMobile ? 32 : 42}
+                  color={colors.primary}
+                  strokeWidth={1.8}
+                />
+              </View>
+
+              <View style={styles.profileDetails}>
+                <Text
+                  style={[styles.name, isMobile && styles.mobileName]}
+                  numberOfLines={1}
+                >
+                  Welcome, {name}
+                </Text>
+
+                <Text style={styles.email} numberOfLines={2}>
+                  {email}
+                </Text>
+
+                <View style={styles.badge}>
+                  <Badge role={role} />
                 </View>
               </View>
-            </Card>
+            </View>
+          </Card>
 
-            <Card style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>Account & security</Text>
-              <InfoRow label="Domain" value={`@${ALLOWED_DOMAIN} (verified)`} />
-              <InfoRow
-                label="Sign-in method"
-                value={String(session.user.app_metadata.provider ?? "google")}
-              />
-              <InfoRow label="Last login" value={fmt(profile?.last_login)} />
-              <InfoRow label="Session" value="Auto-refreshing" />
-            </Card>
-          </View>
+          {/* ADMIN SECTION */}
+          {isAdmin && (
+            <View style={styles.adminSection}>
+              <Text style={styles.sectionTitle}>Administration</Text>
 
-          {isAdmin && <AdminUsers currentUserId={session.user.id} />}
+              <AdminUsers currentUserId={session.user.id} />
+            </View>
+          )}
         </View>
       </ScrollView>
+
+      {/* PROFILE MENU */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType={isWeb ? "fade" : "slide"}
+        onRequestClose={() => setMenuVisible(false)}
+        statusBarTranslucent
+      >
+        <View
+          style={[
+            styles.modalRoot,
+            isWeb ? styles.webModalRoot : styles.mobileModalRoot,
+          ]}
+        >
+          {/* BACKDROP */}
+          <Pressable
+            style={styles.backdrop}
+            onPress={() => setMenuVisible(false)}
+          />
+
+          {/* MENU */}
+          <View
+            style={[styles.menu, isWeb ? styles.webMenu : styles.mobileMenu]}
+          >
+            {!isWeb && <View style={styles.handle} />}
+
+            {/* USER INFORMATION */}
+            <View style={styles.menuUser}>
+              <Avatar uri={profile?.avatar_url} name={name} />
+
+              <View style={styles.menuUserDetails}>
+                <Text style={styles.menuName} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={styles.menuEmail} numberOfLines={1}>
+                  {email}
+                </Text>
+              </View>
+
+              {!isWeb && (
+                <Pressable onPress={() => setMenuVisible(false)} hitSlop={12}>
+                  <X size={21} color={colors.muted} />
+                </Pressable>
+              )}
+            </View>
+
+            <View style={styles.divider} />
+
+            {/* PROFILE */}
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => setMenuVisible(false)}
+            >
+              <UserRound size={19} color={colors.text} />
+              <Text style={styles.menuItemText}>Profile</Text>
+            </Pressable>
+
+            <View style={styles.divider} />
+
+            {/* LOGOUT */}
+            <Pressable style={styles.logoutItem} onPress={handleLogout}>
+              <LogOut size={19} color="#DC2626" />
+              <Text style={styles.logoutText}>Logout</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  scroll: { alignItems: "center", padding: spacing.md },
-  container: { width: "100%", maxWidth: 960, gap: spacing.md },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+
+  scroll: {
+    alignItems: "center",
+    flexGrow: 1,
+    paddingVertical: 24,
+  },
+
+  container: {
+    width: "100%",
+    maxWidth: 1100,
+    gap: spacing.lg,
+  },
+
+  // HEADER
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: spacing.sm,
   },
+
   brand: {
     color: colors.primary,
+    fontSize: 17,
     fontWeight: "800",
-    fontSize: 14,
     letterSpacing: 1,
   },
-  h1: { fontSize: 28, fontWeight: "800", color: colors.text },
-  grid: { gap: spacing.md },
-  profileRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  name: { fontSize: 20, fontWeight: "700", color: colors.text },
-  email: { color: colors.muted },
-  cardTitle: {
+
+  heading: {
+    fontSize: 34,
+    fontWeight: "800",
+    color: colors.text,
+    marginTop: 3,
+  },
+
+  mobileHeading: {
+    fontSize: 29,
+  },
+
+  avatarButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 4,
+  },
+
+  // INTRO
+  intro: {
+    gap: 5,
+    marginBottom: 8,
+  },
+
+  introTitle: {
+    fontSize: 19,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  introSubtitle: {
+    fontSize: 15,
+    color: colors.muted,
+  },
+
+  // PROFILE CARD
+  profileCard: {
+    padding: 28,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#FFFFFF",
+  },
+
+  profileContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 24,
+    minHeight: 110,
+  },
+
+  mobileProfileContent: {
+    gap: 14,
+  },
+
+  iconBox: {
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+    backgroundColor: "#E8F7EE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  profileDetails: {
+    flex: 1,
+    gap: 7,
+    minWidth: 0,
+  },
+
+  name: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  mobileName: {
+    fontSize: 19,
+  },
+
+  email: {
+    fontSize: 15,
+    color: colors.muted,
+  },
+
+  badge: {
+    alignSelf: "flex-start",
+    marginTop: 3,
+  },
+
+  // ADMIN
+  adminSection: {
+    gap: 14,
+    marginTop: 8,
+  },
+
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  // MODAL
+  modalRoot: {
+    flex: 1,
+  },
+
+  webModalRoot: {
+    justifyContent: "flex-start",
+    alignItems: "flex-end",
+  },
+
+  mobileModalRoot: {
+    justifyContent: "flex-end",
+  },
+
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(15, 23, 42, 0.35)",
+  },
+
+  menu: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+
+  webMenu: {
+    position: "absolute",
+    top: 85,
+    right: 32,
+    width: 240,
+    borderRadius: 16,
+    padding: 8,
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 6 },
+  },
+
+  mobileMenu: {
+    width: "100%",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 32,
+  },
+
+  handle: {
+    width: 42,
+    height: 5,
+    backgroundColor: "#CBD5E1",
+    borderRadius: 5,
+    alignSelf: "center",
+    marginBottom: 24,
+  },
+
+  menuUser: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+  },
+
+  menuUserDetails: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+
+  menuName: {
     fontSize: 16,
     fontWeight: "700",
     color: colors.text,
-    marginBottom: spacing.sm,
   },
-  infoRow: {
+
+  menuEmail: {
+    fontSize: 13,
+    color: colors.muted,
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: "#E9EEF2",
+  },
+
+  menuItem: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.md,
-    paddingVertical: 8,
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
   },
-  infoLabel: { color: colors.muted },
-  infoValue: { color: colors.text, fontWeight: "600", flexShrink: 1 },
+
+  menuItemText: {
+    fontSize: 15,
+    fontWeight: "500",
+    color: colors.text,
+  },
+
+  logoutItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    backgroundColor: "#FFF7F7",
+    borderRadius: 10,
+    marginTop: 5,
+  },
+
+  logoutText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#DC2626",
+  },
 });

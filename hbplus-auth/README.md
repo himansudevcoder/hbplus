@@ -1,56 +1,51 @@
-# Welcome to your Expo app 👋
+# HB+ Auth: React Native + Web (Google login, domain-restricted)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+One codebase (Expo + React Native for Web) running on Android, iOS and the browser.
+Login is Google OAuth 2.0 via Supabase; only `@hbplus.fit` emails can enter.
 
-## Get started
+**Live demo:** https://YOUR-SITE.netlify.app
 
-1. Install dependencies
+## Tech stack
 
-   ```bash
-   npm install
-   ```
+Expo SDK 58, Expo Router, React Native Web, TypeScript, Supabase (Auth + Postgres + RLS), Google OAuth 2.0 (PKCE), Netlify.
 
-2. Start the app
+## Setup
 
-   ```bash
-   npx expo start
-   ```
+1. `git clone … && cd hbplus-auth && npm install`
+2. Copy `.env.example` to `.env` and fill in the three values.
+3. Run `supabase/schema.sql` in the Supabase SQL Editor.
+4. Google Cloud: create a Web OAuth client. Redirect URI: `https://<ref>.supabase.co/auth/v1/callback`.
+5. Supabase: enable Google provider; add redirect URLs (`http://localhost:8081/**`, `hbplusauth://**`, `exp://**`, your Netlify URL).
+6. `npx expo start`, then press `w` (web) or `a` (Android) or `i` (iOS).
+7. Make the first admin: `update public.profiles set role='admin' where email='you@hbplus.fit';`
 
-In the output, you'll find options to open the app in a
+## Authentication flow
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+User taps "Login with Google" → Google account picker → Supabase callback → database trigger validates the domain → profile row created → app receives a session (PKCE code exchange) → protected Dashboard.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## How domain restriction works (3 layers)
 
-## Get a fresh project
+1. **Google hint:** the `hd` parameter pre-filters the account picker (convenience only).
+2. **Database (authoritative):** a `BEFORE INSERT` trigger on `auth.users` rejects any email whose domain is not in `allowed_domains`. Non-company users are never created, so the client can't bypass it.
+3. **Client check:** after login the app re-validates the email and signs out with the message
+   "Access restricted. Please login using your official domain email."
 
-When you're ready, run:
+## Security
 
-```bash
-npm run reset-project
-```
+- PKCE flow; short-lived access tokens with automatic refresh; no tokens in app code.
+- Only the public key ships to the client; RLS is enabled on every table.
+- Users cannot modify their own profile or role; roles change only through an admin-only SQL function.
+- Protected routes are guarded in the router layout; unauthenticated deep links redirect to /login.
+- Session storage: localStorage on web, AsyncStorage on native (supabase-js default pattern).
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Roles
 
-### Other setup steps
+`admin` can see all users and change roles. `user` sees only their own profile. Enforced by RLS, not just the UI.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Project structure
 
-## Learn more
+`src/app` (routes) · `src/components` · `src/context` (auth state) · `src/services` · `src/lib` · `src/theme` · `supabase/schema.sql`
 
-To learn more about developing your project with Expo, look at the following resources:
+## Testing note
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Success path was verified with a temporary test domain; rejection was verified with a non-allowed Google account (see screenshots).

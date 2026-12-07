@@ -64,6 +64,14 @@ A secure, cross-platform authentication application built with **React Native (E
 3. **Database setup:** Run `supabase/schema.sql` in the Supabase SQL Editor.
 4. **Google OAuth:** Create a Web OAuth client in Google Cloud and add the Supabase callback URL as the redirect URI.
 5. **Supabase authentication:** Enable Google sign-in and configure the allowed redirect URLs for local development, Expo and Netlify.
+
+
+![Supabase Setup](../docs/screenshots/supabase-setup.png)
+
+### Google OAuth Configuration
+
+![Google OAuth Setup](../docs/screenshots/google-oauth-setup.png)
+
 6. **Start the application:** Run `npx expo start`. Press `w` for Web, `a` for Android or `i` for iOS.
 7. **Admin setup:** Run the SQL query below to assign the admin role to your account:
 
@@ -100,6 +108,7 @@ A secure, cross-platform authentication application built with **React Native (E
 ## Roles
 
 `admin` can see all users and change roles. `user` sees only their own profile. Enforced by RLS, not just the UI.
+
 ## Project Structure
 
 The following diagram illustrates the folder organization of the application.

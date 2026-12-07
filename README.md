@@ -1,51 +1,135 @@
-# HB+ Auth: React Native + Web (Google login, domain-restricted)
+# HBPlus Auth
 
-One codebase (Expo + React Native for Web) running on Android, iOS and the browser.
-Login is Google OAuth 2.0 via Supabase; only `@hbplus.fit` emails can enter.
+### Cross-Platform Google Authentication with Domain-Based Access Control
 
-**Live demo:** https://YOUR-SITE.netlify.app
+A secure, cross-platform authentication application built with **React Native (Expo)** and **Supabase**, supporting Android, iOS, and Web from a single codebase.
 
-## Tech stack
+### Key Features
 
-Expo SDK 58, Expo Router, React Native Web, TypeScript, Supabase (Auth + Postgres + RLS), Google OAuth 2.0 (PKCE), Netlify.
+- **Google Authentication:** Secure login using Google OAuth 2.0.
+- **Domain-Based Access:** Restricts login exclusively to `@hbplus.fit` email addresses.
+- **Access Control:** Blocks unauthorized Google accounts from accessing the application.
+- **Cross-Platform Support:** Runs on Android, iOS, and Web.
+- **Supabase Integration:** Handles authentication, user sessions, and profile management.
+- **Protected Dashboard:** Allows access only to authorized, authenticated users.
 
-## Setup
+**Live demo:** https://hbplusfit-auth.netlify.app
 
-1. `git clone … && cd hbplus-auth && npm install`
-2. Copy `.env.example` to `.env` and fill in the three values.
-3. Run `supabase/schema.sql` in the Supabase SQL Editor.
-4. Google Cloud: create a Web OAuth client. Redirect URI: `https://<ref>.supabase.co/auth/v1/callback`.
-5. Supabase: enable Google provider; add redirect URLs (`http://localhost:8081/**`, `hbplusauth://**`, `exp://**`, your Netlify URL).
-6. `npx expo start`, then press `w` (web) or `a` (Android) or `i` (iOS).
-7. Make the first admin: `update public.profiles set role='admin' where email='you@hbplus.fit';`
+## Application Preview & Demo
 
-## Authentication flow
+### Web Application
 
-User taps "Login with Google" → Google account picker → Supabase callback → database trigger validates the domain → profile row created → app receives a session (PKCE code exchange) → protected Dashboard.
+![Web Application](docs/screenshots/web-preview.png)
 
-## How domain restriction works (3 layers)
+[Watch Web Demo](https://youtu.be/Mowd8JSd-mI)
 
-1. **Google hint:** the `hd` parameter pre-filters the account picker (convenience only).
-2. **Database (authoritative):** a `BEFORE INSERT` trigger on `auth.users` rejects any email whose domain is not in `allowed_domains`. Non-company users are never created, so the client can't bypass it.
-3. **Client check:** after login the app re-validates the email and signs out with the message
-   "Access restricted. Please login using your official domain email."
+### Android Application
+
+![Android Application](docs/screenshots/android-preview.png)
+
+[Watch Android Demo](https://youtube.com/shorts/PsKmXYF8UDY)
+
+### iOS Application
+
+![iOS Application](docs/screenshots/ios-preview.png)
+
+[Watch iOS Demo](https://youtube.com/shorts/14cUbpOebeg)
+
+---
+
+## Tech Stack, Tools & Documentation
+
+- React Native (Expo Framework) (Web, Android & iOS)
+- Google OAuth 2.0 (Authentication)
+- Supabase (Backend-as-a-Service)
+- Netlify (Deployment)
+- Claude (AI-Assisted Development)
+- Figma (Project Documentation & Visual Walkthrough)
+- Git (Version Control)
+- VN Video Editor (Demo Video Editing)
+- README.md (Project Documentation & Development Process)
+- tldraw (Visual Folder Structure Diagram)
+
+## Setup & Installation
+
+1. **Clone the repository:** Download the project and install dependencies using `npm install`.
+
+   ```bash
+   git clone git@github.com:himansudevcoder/hbplus.git
+   cd hbplus/hbplus-auth
+   npm install
+   ```
+
+2. **Environment variables:** Copy `.env.example` to `.env` and add the three required values.
+3. **Database setup:** Run `supabase/schema.sql` in the Supabase SQL Editor.
+4. **Google OAuth:** Create a Web OAuth client in Google Cloud and add the Supabase callback URL as the redirect URI.
+5. **Supabase authentication:** Enable Google sign-in and configure the allowed redirect URLs for local development, Expo and Netlify.
+6. **Start the application:** Run `npx expo start`. Press `w` for Web, `a` for Android or `i` for iOS.
+7. **Admin setup:** Run the SQL query below to assign the admin role to your account:
+
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where email = 'you@hbplus.fit';
+   ```
+
+## Authentication Flow
+
+1. User clicks **Login with Google**.
+2. Google shows the account selection screen.
+3. Supabase checks whether the Google account's email domain is allowed.
+4. If allowed, a user profile is created in the database.
+5. The app completes sign-in and receives a session.
+6. User is redirected to the protected Dashboard.
+
+## How Domain Restriction Works
+
+1. **Google Sign-In:** Guides users toward selecting their official company Google account.
+2. **Database Validation:** Checks the email domain before creating a user account. Only `@hbplus.fit` accounts are allowed.
+3. **Client-Side Validation:** Checks the email again after sign-in. Unauthorized users are signed out and shown an access-restricted message.
+
+`Access restricted. Please login using your official domain email.`
 
 ## Security
 
-- PKCE flow; short-lived access tokens with automatic refresh; no tokens in app code.
-- Only the public key ships to the client; RLS is enabled on every table.
-- Users cannot modify their own profile or role; roles change only through an admin-only SQL function.
-- Protected routes are guarded in the router layout; unauthenticated deep links redirect to /login.
-- Session storage: localStorage on web, AsyncStorage on native (supabase-js default pattern).
+- **Secure Login:** Protects the Google sign-in process.
+- **Role Protection:** Prevents normal users from changing their roles or permissions.
+- **Protected Pages:** Only logged-in users can access the Dashboard.
+- **Session Management:** Keeps users logged in across Web and mobile platforms.
 
 ## Roles
 
 `admin` can see all users and change roles. `user` sees only their own profile. Enforced by RLS, not just the UI.
 
-## Project structure
+## Project Structure
 
-`src/app` (routes) · `src/components` · `src/context` (auth state) · `src/services` · `src/lib` · `src/theme` · `supabase/schema.sql`
+The following diagram illustrates the folder organization of the application.
 
-## Testing note
+![HBPlus Auth Folder Structure](docs/diagrams/folder-structure.png)
 
-Success path was verified with a temporary test domain; rejection was verified with a non-allowed Google account (see screenshots).
+### Folder Overview
+
+- `src/app` → Application routes & navigation
+- `src/components` → Reusable UI components
+- `src/config` → Environment configuration
+- `src/context` → Global authentication state
+- `src/lib` → Supabase client, OAuth & domain utilities
+- `src/services` → Authentication & profile operations
+- `src/theme` → Theme configuration
+- `src/types` → TypeScript type definitions
+- `assets` → App icons & image assets
+- `supabase/schema.sql` → Database schema definition
+- `app.json` → Expo configuration
+- `netlify.toml` → Netlify deployment configuration
+- `package.json` → Dependencies & scripts
+- `README.md` → Project documentation
+- `tsconfig.json` → TypeScript configuration
+
+## Testing Note
+
+- **Expected Success Path:** `example@hbplus.fit` → Login should be allowed and Dashboard access granted.
+- **Expected Rejection Path:** `example@gmail.com` → Login should be rejected with the error message:
+
+  "Access restricted. Please login using your official domain email."
+
+_Note: These are the expected authentication outcomes based on the assessment requirements. Live verification using an official `@hbplus.fit` account was not performed due to lack of account access._
